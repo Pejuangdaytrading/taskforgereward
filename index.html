@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TaskForge - Monetag Ecosystem</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        /* CSS RESET & THEME DARK MODE */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: #121214;
+            color: #ffffff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        /* CONTAINER SIMULASI LAYAR SMARTPHONE / TMA */
+        .phone-container {
+            width: 100%;
+            max-width: 420px;
+            height: 100vh;
+            background-color: #1a1a1e;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+        }
+
+        @media (min-width: 421px) {
+            .phone-container {
+                height: 840px;
+                border-radius: 30px;
+                border: 4px solid #2d2d34;
+            }
+        }
+
+        /* BANNER ATAS: RPG STATUS BAR & PROFIL TELEGRAM */
+        .status-bar {
+            background-color: #232329;
+            padding: 15px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-bottom: 2px solid #2d2d34;
+        }
+
+        .avatar {
+            width: 50px;
+            height: 50px;
+            background-color: #3b3b45;
+            border-radius: 12px;
+            border: 2px solid #00ff66;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 22px;
+        }
+
+        .stats-info {
+            flex-grow: 1;
+        }
+
+        #tgUserName {
+            font-size: 13px;
+            font-weight: bold;
+            color: #00ff66;
+            margin-bottom: 4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 150px;
+        }
+
+        .stat-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 2px;
+            font-size: 10px;
+            font-weight: bold;
+        }
+
+        .stat-label { width: 25px; }
+
+        .bar-container {
+            flex-grow: 1;
+            height: 6px;
+            background-color: #3b3b45;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-left: 5px;
+        }
+
+        .bar-hp { width: 100%; background-color: #ff3344; height: 100%; }
+        .bar-exp { width: 30%; background-color: #0088ff; height: 100%; transition: width 0.3s; }
+
+        .currency-info {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            font-size: 11px;
+            font-weight: bold;
+            gap: 2px;
+        }
+
+        .usdt-balance { color: #00ff66; background: rgba(0, 255, 102, 0.1); padding: 2px 6px; border-radius: 6px; }
+        .coin { color: #ffd700; }
+        .streak { color: #ff6600; }
+
+        /* AREA KONTEN UTAMA */
+        .content-area {
+            flex-grow: 1;
+            padding: 20px;
+            overflow-y: auto;
+            padding-bottom: 150px; /* Jarak aman dari banner iklan & bottom nav */
+        }
+
+        .page { display: none; }
+        .page.active { display: block; }
+
+        h2 { font-size: 18px; margin-bottom: 15px; color: #eceff1; }
+
+        /* TAB 1: ZONA MISI & ADS DIRECT */
+        .premium-ad-box {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            border: 2px solid #00ff66;
+            padding: 15px;
+            border-radius: 14px;
+            margin-bottom: 25px;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0,255,102,0.2);
+        }
+
+        .btn-watch-ad {
+            background-color: #00ff66;
+            color: #121214;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 13px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 10px;
+            box-shadow: 0 4px 10px rgba(0, 255, 102, 0.4);
+            transition: transform 0.1s;
+        }
+        .btn-watch-ad:active { transform: scale(0.98); }
+
+        .btn-add-quest {
+            width: 100%;
+            padding: 12px;
+            background-color: #232329;
+            border: 2px dashed #3b3b45;
+            color: #8a8a93;
+            border-radius: 10px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-bottom: 15px;
+        }
+
+        .quest-item {
+            background-color: #232329;
+            padding: 14px;
+            border-radius: 12px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-left: 4px solid #ffd700;
+            transition: all 0.2s;
+        }
+
+        .quest-checkbox {
+            width: 20px;
+            height: 20px;
+            border: 2px solid #555;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .quest-item.completed { opacity: 0.5; text-decoration: line-through; border-left-color: #555; }
+        .quest-item.completed .quest-checkbox { background-color: #ffd700; border-color: #ffd700; }
+        .quest-text { flex-grow: 1; font-size: 13px; }
+        .quest-reward { font-size: 11px; color: #ffd700; font-weight: bold; }
+
+        /* TAB 2: WALLET CARD & KONVERSI */
+        .wallet-card {
+            background-color: #232329;
+            padding: 20px;
+            border-radius: 14px;
+            text-align: center;
+            border: 1px solid #2d2d34;
+            margin-bottom: 20px;
+        }
+
+        .stat-counter-box {
+            background-color: #232329;
+            padding: 12px;
+            border-radius: 10px;
+            font-size: 11px;
+            color: #a0a0ab;
+            text-align: left;
+            margin-top: 15px;
+            border-left: 3px solid #0088ff;
+        }
+
+        /* SLOT AD BANNER NATIVE STATIS */
+        .simulated-banner-ad {
+            position: absolute;
+            bottom: 65px;
+            left: 0;
+            width: 100%;
+            background-color: #2d2d34;
+            color: #8a8a93;
+            text-align: center;
+            padding: 10px;
+            font-size: 10px;
+            letter-spacing: 1px;
+            border-top: 1px solid #3b3b45;
+            z-index: 9;
+        }
+
+        /* BOTTOM NAVIGATION BAR */
+        .bottom-nav {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 65px;
+            background-color: #232329;
+            border-top: 2px solid #2d2d34;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            z-index: 10;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: #8a8a93;
+            cursor: pointer;
+            font-size: 11px;
+        }
+
+        .nav-item.active { color: #00ff66; }
+        .nav-icon { font-size: 18px; margin-bottom: 2px; }
+
+        /* POP-UP TOAST NOTIFICATION */
+        .toast-reward {
+            position: absolute;
+            top: 90px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #00ff66;
+            color: #121214;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 12px;
+            z-index: 100;
+            opacity: 0;
+            transition: opacity 0.2s;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+
+<div class="phone-container">
+    
+    <div class="status-bar">
+        <div class="avatar" id="avatarContainer">
+            <img id="tgUserPhoto" src="" alt="🧝" style="width:100%; height:100%; border-radius:10px; display:none; object-fit:cover;">
+            <span id="tgDefaultAvatar">🧝</span>
+        </div>
+        <div class="stats-info">
+            <div id="tgUserName">Memuat Hero...</div>
+            <div class="stat-row">
+                <span class="stat-label">HP</span>
+                <div class="bar-container"><div class="bar-hp"></div></div>
+            </div>
+            <div class="stat-row">
+                <span class="stat-label">EXP</span>
+                <div class="bar-container"><div class="bar-exp" id="expBar"></div></div>
+            </div>
+        </div>
+        <div class="currency-info">
+            <div class="usdt-balance">$<span id="usdtCount">0.000</span></div>
+            <div class="coin">🪙 <span id="coinCount">0</span></div>
+            <div class="streak">🔥 <span id="streakCount">1</span> Hari</div>
+        </div>
+    </div>
+
+    <div class="toast-reward" id="rewardToast">Hadiah Ditambahkan!</div>
+
+    <div class="content-area">
+        
+        <div id="page-quest" class="page active">
+            
+            <div class="premium-ad-box">
+                <p style="font-size: 13px; font-weight: bold; color: #fff;">💎 KLAIM DIRECT CASH 💎</p>
+                <p style="font-size: 11px; color: #b0bec5; margin-top: 3px;">Tonton video ads partner untuk memasukkan dolar langsung ke saldo Anda.</p>
+                <button class="btn-watch-ad" onclick="triggerRewardedAd()">Tonton Video (+$0.001 USDT) 📺</button>
+            </div>
+
+            <h2>Quest Harian Anda (Koin Internal)</h2>
+            <button class="btn-add-quest" onclick="addNewQuest()">[+ Tambah Quest Baru]</button>
+            
+            <div id="quest-list">
+                <div class="quest-item" onclick="completeTodo(this, 250)">
+                    <div class="quest-checkbox"></div>
+                    <div class="quest-text">Minum Air Putih 2 Liter Hari Ini</div>
+                    <div class="quest-reward">+250 🪙</div>
+                </div>
+                <div class="quest-item" onclick="completeTodo(this, 350)">
+                    <div class="quest-checkbox"></div>
+                    <div class="quest-text">Belajar Mandiri / Coding 1 Jam</div>
+                    <div class="quest-reward">+350 🪙</div>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-wallet" class="page">
+            <h2>Akumulasi Pendapatan Anda</h2>
+            
+            <div class="wallet-card">
+                <p style="font-size: 13px; color: #8a8a93; margin-bottom: 5px;">Total Saldo USDT Anda</p>
+                <h1 style="font-size: 32px; color: #00ff66; margin-bottom: 10px;">$<span id="walletUsdt">0.000</span></h1>
+                <p style="font-size: 11px; color: #ff3344; margin-bottom: 15px;">*Batas penarikan minimum: $1.000 USDT</p>
+                <button class="btn-watch-ad" style="background:#3b3b45; color:#8a8a93; cursor:not-allowed;" id="btnWithdraw" disabled onclick="requestWithdrawal()">
+                    Tarik Tunai ke Telegram Wallet
+                </button>
+            </div>
+
+            <div class="wallet-card" style="border: 1px dashed #ffd700;">
+                <p style="font-size: 13px; color: #ffd700; margin-bottom: 5px;">Tukarkan Koin Menjadi USDT</p>
+                <p style="font-size: 11px; color: #8a8a93; margin-bottom: 15px;">Rasio Penukaran: 1.000 Koin = $0.010 USDT</p>
+                <button class="btn-watch-ad" style="background: #ffd700; color: #121214; box-shadow: 0 4px 10px rgba(255,215,0,0.2);" onclick="convertCoinsToUsdt()">
+                    Konversi 1.000 Koin ──> $0.010 USDT
+                </button>
+            </div>
+
+            <div class="stat-counter-box">
+                <b>Pelacak Aktivitas Sistem:</b><br>
+                Aktivitas klik saat ini: <span id="clickTrackerDisplay" style="color:#0088ff; font-weight:bold;">0</span> / 10.<br>
+                <i style="font-size: 10px; color:#686873;">Setiap kelipatan 10 klik tombol/menu, sistem akan memicu Interstitial Ad Monetag untuk menambah pendapatan impresi pasif developer.</i>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="simulated-banner-ad" id="adSpace">
+        [MONETAG NATIVE BANNER ADS PLACEHOLDER]
+    </div>
+
+    <div class="bottom-nav">
+        <div class="nav-item active" onclick="switchPage('quest', this)">
+            <span class="nav-icon">⚔️</span>
+            <span>Misi</span>
+        </div>
+        <div class="nav-item" onclick="switchPage('wallet', this)">
+            <span class="nav-icon">💵</span>
+            <span>Dompet</span>
+        </div>
+    </div>
+</div>
+
+<script>
+    // DEKLARASI STATE UTAMA (Client-Side)
+    let coins = 0;
+    let usdtBalance = 0.000;
+    let expProgress = 30;
+    let userClickCount = 0; // Penghitung Klik Periodik
+
+    // KONEKSI SDK TELEGRAM WEBAPP
+    const tg = window.Telegram?.WebApp;
+    if (tg) {
+        tg.ready();
+        tg.expand(); // Layar penuh instan
+    }
+
+    // SYNC PROFIL TELEGRAM OTOMATIS SAAT DOM LOADED
+    document.addEventListener("DOMContentLoaded", function () {
+        if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) {
+            const user = tg.initDataUnsafe.user;
+            // Tampilkan First Name + Username jika tersedia
+            document.getElementById('tgUserName').innerText = user.first_name + (user.username ? ` (@${user.username})` : '');
+            
+            // Pasang foto profil Telegram jika diizinkan privasi
+            if (user.photo_url) {
+                const img = document.getElementById('tgUserPhoto');
+                img.src = user.photo_url;
+                img.style.display = 'block';
+                document.getElementById('tgDefaultAvatar').style.display = 'none';
+            }
+        } else {
+            // Tampilan Cadangan jika testing di Google Chrome / Browser Biasa
+            document.getElementById('tgUserName').innerText = "Hero Lokal (Browser)";
+        }
+    });
+
+    // SISTEM PELACAK KLIK BERKALA (MEMICU INTERSTITIAL ADS MONETAG)
+    function trackUserActivity() {
+        userClickCount++;
+        document.getElementById('clickTrackerDisplay').innerText = userClickCount;
+        
+        if (userClickCount >= 10) {
+            userClickCount = 0; // Reset hitungan kembali ke nol
+            document.getElementById('clickTrackerDisplay').innerText = userClickCount;
+            
+            // DI SINI TEMPAT UNTUK MENYUNTIKKAN KODE INTERSTITIAL ADS MONETAG
+            // showInterstitialAd(); 
+            alert("🚨 [Sistem Monetag] Klik ke-10 terdeteksi!\nMemicu Penayangan Interstitial Ads (Iklan Penuh) secara pasif.");
+        }
+    }
+
+    // LOGIKA NAVIGASI PINDAH TAB MENU
+    function switchPage(pageId, element) {
+        trackUserActivity(); // Rekam aktivitas klik untuk siklus iklan
+
+        document.querySelectorAll('.page').forEach(page => page.classList.remove('active'));
+        document.getElementById('page-' + pageId).classList.add('active');
+        document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+        element.classList.add('active');
+    }
+
+    // LOGIKA MENYELESAIKAN TO-DO LIST (HANYA BERHADIAH KOIN GAME)
+    function completeTodo(element, coinReward) {
+        if (!element.classList.contains('completed')) {
+            trackUserActivity(); // Rekam aktivitas klik untuk siklus iklan
+            
+            element.classList.add('completed');
+            coins += coinReward;
+            expProgress += 20;
+            if (expProgress >= 100) expProgress = 20; // Animasi loop level up
+            
+            document.getElementById('coinCount').innerText = coins;
+            document.getElementById('expBar').style.width = expProgress + '%';
+            showToast("+ " + coinReward + " Koin Diperoleh! 🪙");
+        }
+    }
+
+    // LOGIKA TOMBOL REWARDED ADS (NON-MISI, LANGSUNG DOLAR VALID)
+    function triggerRewardedAd() {
+        trackUserActivity(); // Rekam aktivitas klik untuk siklus iklan
+        
+        alert("Menghubungkan ke SDK Video Monetag...\nIklan berjalan... Tunggu validasi selesai.");
+        
+        // Simulasi Jeda Waktu Nonton Iklan (1.5 detik)
+        setTimeout(() => {
+            usdtBalance += 0.001; // Tambah $0.001 per iklan valid
+            updateUsdtUi();
+            showToast("Sukses! +$0.001 USDT Masuk Saldo 💵");
+        }, 1500);
+    }
+
+    // LOGIKA FITUR IDE BARU: KONVERSI KOIN KE SALDO USDT
+    function convertCoinsToUsdt() {
+        trackUserActivity(); // Rekam aktivitas klik untuk siklus iklan
+        const CONVERT_RATE_COINS = 1000;
+        const CONVERT_VALUE_USDT = 0.010; // 1000 koin = $0.010 USDT
+
+        if (coins >= CONVERT_RATE_COINS) {
+            coins -= CONVERT_RATE_COINS;
+            usdtBalance += CONVERT_VALUE_USDT;
+
+            // Perbarui UI Koin & Dolar
+            document.getElementById('coinCount').innerText = coins;
+            updateUsdtUi();
+            showToast("Konversi Sukses! +$0.010 USDT 💵");
+        } else {
+            alert("Koin tidak cukup! Selesaikan lebih banyak misi To-Do untuk mengumpulkan minimal " + CONVERT_RATE_COINS + " koin.");
+        }
+    }
+
+    // FUNGSI UTAMAKAN PEMBARUAN ANGKA PADA UI DOMPET & MINIMUM WITHDRAWAL
+    function updateUsdtUi() {
+        const formatted = usdtBalance.toFixed(3);
+        document.getElementById('usdtCount').innerText = formatted;
+        document.getElementById('walletUsdt').innerText = formatted;
+
+        // Cek Syarat Tombol Penarikan Dana (Jika Saldo sudah menyentuh $1.000)
+        const withdrawBtn = document.getElementById('btnWithdraw');
+        if (usdtBalance >= 1.0) {
+            withdrawBtn.style.backgroundColor = '#00ff66';
+            withdrawBtn.style.color = '#121214';
+            withdrawBtn.style.cursor = 'pointer';
+            withdrawBtn.removeAttribute('disabled');
+        }
+    }
+
+    // FUNGSI FITTING UTILITY (TOAST & INPUT MISI BARU)
+    function showToast(message) {
+        const toast = document.getElementById('rewardToast');
+        toast.innerText = message;
+        toast.style.opacity = '1';
+        setTimeout(() => { toast.style.opacity = '0'; }, 1800);
+    }
+
+    function addNewQuest() {
+        trackUserActivity();
+        const text = prompt("Tulis Tugas Nyata Anda Hari Ini:");
+        if (text) {
+            const list = document.getElementById('quest-list');
+            const item = document.createElement('div');
+            item.className = 'quest-item';
+            item.onclick = function() { completeTodo(this, 200); };
+            item.innerHTML = `
+                <div class="quest-checkbox"></div>
+                <div class="quest-text">${text}</div>
+                <div class="quest-reward">+200 🪙</div>
+            `;
+            list.insertBefore(item, list.firstChild);
+        }
+    }
+
+    function requestWithdrawal() {
+        alert("Memproses Penarikan " + usdtBalance.toFixed(3) + " USDT ke Dompet Telegram TON Anda...");
+    }
+</script>
+</body>
+</html>
